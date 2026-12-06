@@ -51,7 +51,7 @@ async function callAndParse(
   messages: GroqMessage[],
 ): Promise<AnalyzeResponse> {
   const completion = await client.chat.completions.create({
-    model: "llama-3.3-70b-versatile",
+    model: "openai/gpt-oss-120b",
     messages,
     response_format: { type: "json_object" },
   });
