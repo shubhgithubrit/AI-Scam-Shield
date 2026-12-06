@@ -12,4 +12,14 @@ full design.
 
 ## Setup
 
-_Backend and frontend setup instructions are added here as each is built._
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Serves the app on http://localhost:3000, including the `/api/analyze` route.
+The Groq API key lives in `frontend/.env.local` (`GROQ_API_KEY=...`), which is
+gitignored and never committed.
+
+Run tests with `cd frontend && npm test`.

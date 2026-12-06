@@ -1,13 +1,22 @@
+import Groq from "groq-sdk";
 import { AnalyzeResponseSchema, type AnalyzeResponse } from "./types";
 
 export class AnalyzeError extends Error {}
+
+export function getGroqClient(): Groq {
+  const apiKey = process.env.GROQ_API_KEY;
+  if (!apiKey) {
+    throw new Error("GROQ_API_KEY is not set");
+  }
+  return new Groq({ apiKey });
+}
 
 export type GroqMessage = { role: "system" | "user"; content: string };
 
 export type GroqClientLike = {
   chat: {
     completions: {
-      create: (args: Record<string, unknown>) => Promise<{
+      create(args: Record<string, unknown>): Promise<{
         choices: { message: { content: string | null } }[];
       }>;
     };
