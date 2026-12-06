@@ -31,31 +31,36 @@ and what to do about it.
   useless.
 
 ## Constraints
-- Groq API key lives only in the backend's `.env`, never sent to or
-  readable from the frontend.
+- Groq API key lives only in the Next.js server environment
+  (`.env.local`, read only by server-side code), never sent to or
+  readable from the browser.
 - Groq model: `llama-3.3-70b-versatile`.
 - No live URL fetching (see Non-goals).
 - No auth/persistence in v1.
 
 ## Approaches considered
-Only one architecture was realistic given the explicit stack request
-(Next.js frontend, Python backend, Groq for AI) — there was no
-alternative split worth weighing (e.g. doing the AI call from a Next.js
-API route was ruled out since the user explicitly wants a Python backend
-for the AI piece).
+Originally planned as a separate Next.js frontend + Python FastAPI
+backend. Revised mid-build: the Python backend added setup friction
+(venv/pip) for no real benefit, since the only backend job was "call
+Groq and validate the JSON" — something a Next.js Route Handler does
+just as well, server-side, with the key never reaching the browser. The
+split-stack approach was dropped in favor of a single Next.js app, which
+is simpler to run (one `npm install`, one `npm run dev`, no Python
+needed).
 
 ## Architecture
-- **Frontend:** Next.js (App Router, TypeScript, Tailwind CSS). One page:
-  textarea + type chips + submit, result card on success, error banner on
-  failure.
-- **Backend:** Python FastAPI. Single `POST /analyze` endpoint taking
-  `{content: str, type?: "email"|"link"|"message"|"offer"}`, calling Groq's
-  chat completions API with a system prompt engineered for scam detection,
-  forcing/parsing JSON output into a validated response shape:
+- **Single Next.js app** (App Router, TypeScript, Tailwind CSS).
+- **UI:** one page — textarea + type chips + submit, result card on
+  success, error banner on failure.
+- **API:** a Route Handler at `app/api/analyze/route.ts` (`POST`), running
+  server-side only. Takes `{content: string, type?: "email"|"link"|"message"|"offer"}`,
+  calls Groq's chat completions API (via the `groq-sdk` npm package) with
+  a system prompt engineered for scam detection, forces/parses JSON
+  output into a validated response shape:
   ```
   {
     risk_level: "safe" | "suspicious" | "dangerous",
-    confidence: float (0-1),
+    confidence: number (0-1),
     category: "phishing_email" | "fraudulent_website" | "fake_offer" |
               "suspicious_message" | "social_engineering" | "other" | "none",
     red_flags: string[],
@@ -63,8 +68,8 @@ for the AI piece).
     recommended_actions: string[]
   }
   ```
-- Local dev: Next.js on :3000, FastAPI on :8000, CORS allowing the
-  frontend origin only.
+- Local dev: `npm run dev`, everything on :3000. No CORS needed (same
+  origin).
 
 ## Left to the builder
 Exact JSON-mode retry strategy, Tailwind styling details, exact copy for
